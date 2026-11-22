@@ -1,1 +1,5 @@
-__pycache__
+__pycache__/
+*.pyc
+encrypted_image.json
+encrypted_preview.png
+decrypted.png
