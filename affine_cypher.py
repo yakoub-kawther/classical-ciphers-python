@@ -1,18 +1,21 @@
 from math import gcd
 
 
+ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"   # ADDED
+
+
 def check_key(a):
-    if gcd(a, 26) != 1:
-        raise ValueError("Invalid key: gcd(a, 26) must be equal to 1")
+    if gcd(a, 52) != 1:                  # CHANGED: 52
+        raise ValueError("Invalid key: gcd(a, 52) must be equal to 1")
 
 
 def affine_encrypt(text, a, b):
     check_key(a)
     result = ""
-    for ch in text.upper():
-        if ch.isalpha():
-            x = ord(ch) - ord('A')
-            result += chr((a * x + b) % 26 + ord('A'))
+    for ch in text:                      
+        if ch in ALPHABET:               
+            x = ALPHABET.index(ch)
+            result += ALPHABET[(a * x + b) % 52]
         else:
             result += ch
     return result
@@ -20,15 +23,16 @@ def affine_encrypt(text, a, b):
 
 def affine_decrypt(text, a, b):
     check_key(a)
-    a_inv = pow(a, -1, 26)
+    a_inv = pow(a, -1, 52)               # CHANGED: 52
     result = ""
-    for ch in text.upper():
-        if ch.isalpha():
-            y = ord(ch) - ord('A')
-            result += chr((a_inv * (y - b)) % 26 + ord('A'))
+    for ch in text:
+        if ch in ALPHABET:
+            y = ALPHABET.index(ch)
+            result += ALPHABET[(a_inv * (y - b)) % 52]
         else:
             result += ch
     return result
+
 
 
 def affine_cypher():
@@ -53,9 +57,9 @@ def affine_cypher():
             a = None
             continue
 
-        if gcd(a, 26) != 1:
-            print("Invalid key: gcd(a, 26) must be 1 "
-                  "(valid a: 1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25), try again.")
+        if gcd(a, 52) != 1:
+            print("Invalid key: gcd(a, 52) must be 1 "
+                  "(a must be odd and not a multiple of 13), try again.")
             a = None
 
     if choice == 1:
@@ -66,7 +70,9 @@ def affine_cypher():
         print("Decrypted:", affine_decrypt(mssg, a, b))
 
 
-# affine_cypher()
+
+
+affine_cypher()
 
 
 # print("1 : Chiffrer")

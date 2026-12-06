@@ -1,21 +1,28 @@
+ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"  
+
+
 def vigenere(text, key, mode):
     """mode = 1 : chiffrer  |  mode = 2 : dechiffrer"""
-    key = key.upper()
+    # key = key.upper()                      
     result = ""
     i = 0 
     for ch in text:
-        if ch.isascii() and ch.isalpha():
-            k = ord(key[i % len(key)]) - ord('A')
+        if ch in ALPHABET:                  
+            k = ALPHABET.index(key[i % len(key)])  
             if mode == 2:
                 k = -k
-            base = ord('A') if ch.isupper() else ord('a')
-            x = ord(ch) - base
-            result += chr((x + k) % 26 + base)
-            i += 1         
+            x = ALPHABET.index(ch)           
+            result += ALPHABET[(x + k) % 52] 
+            i += 1  
+        elif '0' <= ch <= '9':               
+            k = ALPHABET.index(key[i % len(key)])
+            if mode == 2:
+                k = -k
+            result += str((int(ch) + k) % 10)
+            i += 1       
         else:
             result += ch    
     return result
-
 
 
 def vigenere_cypher():
@@ -45,5 +52,5 @@ def vigenere_cypher():
         print("Decrypted:", vigenere(mssg, key, 2))
 
 
-# vigenere_cypher()
+vigenere_cypher()
 

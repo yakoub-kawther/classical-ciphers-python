@@ -136,7 +136,7 @@ def encrypt_image(path, p, q):
     
     keys = generate_keys(p, q)
 
-    if keys is None or keys[0][1] <= 255:   # CHANGED: pixels need n > 255
+    if keys is None or keys[0][1] <= 255:   #  pixels need n > 255
         print("Invalid keys")
         return None
 
@@ -281,10 +281,11 @@ def rsa_cipher():
             # save the cipher so we can decrypt later
             with open("encrypted_image.json", "w") as f:
                 json.dump({"cipher": cipher, "size": list(size),
-                           "enc_d": crypt_key(d, K, n), "n": n}, f)   # CHANGED (DH)
+                           "n": n}, f)   # CHANGED: encrypted key is no longer saved in the file
 
             print("\nEncrypted data saved in: encrypted_image.json")
             print("Preview saved in: encrypted_preview.png")
+            print("Encrypted private key:", crypt_key(d, K, n))   # ADDED: shown in terminal
             # print("Private key (d, n):", private, "(keep it, you need it to decrypt)")   # CHANGED (DH): saved encrypted in the file
 
         else:
@@ -294,12 +295,19 @@ def rsa_cipher():
 
             K = ask_dh()                                  # CHANGED (DH): replaces asking d and n
 
+            while True:                                   # ADDED: type the key from the terminal
+                try:
+                    enc_d = int(input("Enter the encrypted private key: "))
+                    break
+                except ValueError:
+                    print("Numbers only, try again.")
+
             with open(path) as f:
                 data = json.load(f)
 
             try:                                          # ADDED: wrong DH values
                 n = data["n"]
-                d = crypt_key(data["enc_d"], K, n)        # ADDED (DH): recover d
+                d = crypt_key(enc_d, K, n)                # CHANGED: uses the typed key
                 img = decrypt_image(data["cipher"], tuple(data["size"]), (d, n))
                 img.save("decrypted.png")
                 print("Decrypted picture saved in: decrypted.png")

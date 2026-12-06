@@ -1,17 +1,19 @@
 from math import gcd
 
+ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"   # ADDED: one ring of 52
+
 def key_inverse_two(key):
     det = key[0][0] * key[1][1] - key[0][1] * key[1][0]
     adj = [[ key[1][1], -key[0][1]],
            [-key[1][0],  key[0][0]]]
 
-    if gcd(det, 26) != 1:
+    if gcd(det, 52) != 1:   # CHANGED: 52
         #print("this matrix is not invertible")
         inverse = None
     else:
-        det_inv = pow(det, -1, 26)          
-        inverse = [[adj[0][0] * det_inv % 26, adj[0][1] * det_inv % 26],
-                   [adj[1][0] * det_inv % 26, adj[1][1] * det_inv % 26]]
+        det_inv = pow(det, -1, 52)   # CHANGED: 52
+        inverse = [[adj[0][0] * det_inv % 52, adj[0][1] * det_inv % 52],   # CHANGED: 52
+                   [adj[1][0] * det_inv % 52, adj[1][1] * det_inv % 52]]   # CHANGED: 52
 
     return inverse
 
@@ -22,8 +24,8 @@ def det_three(key):
         - key[0][1]*(key[1][0]*key[2][2] - key[1][2]*key[2][0]) \
         + key[0][2]*(key[1][0]*key[2][1] - key[1][1]*key[2][0])
 
-    det = det % 26
-    if gcd(det, 26) != 1:      
+    det = det % 52   # CHANGED: 52
+    if gcd(det, 52) != 1:   # CHANGED: 52
         return None
     return det
 
@@ -50,14 +52,14 @@ def key_inverse_three(key):
     if det is None:
         return None
 
-    det_inv = pow(det, -1, 26)
+    det_inv = pow(det, -1, 52)   # CHANGED: 52
     adj = adj_three(key)
 
     inverse = []
     for i in range(3):
         row = []
         for j in range(3):
-            row.append(adj[i][j] * det_inv % 26)
+            row.append(adj[i][j] * det_inv % 52)   # CHANGED: 52
         inverse.append(row)
 
     return inverse
@@ -67,10 +69,8 @@ def key_inverse_three(key):
 def encryption(mssg, key, n):
     letters = []
     for i in mssg:
-        if 'A' <= i <= 'Z':
-            e = ord(i) - 65
-        elif 'a' <= i <= 'z':
-            e = ord(i) - 97
+        if i in ALPHABET:                  
+            e = ALPHABET.index(i)          
         else:
             continue
         letters.append(e)
@@ -87,7 +87,7 @@ def encryption(mssg, key, n):
             t = 0
             for j in range(n):
                 t += key[i][j] * block[j]
-            r.append(chr(t % 26 + 65))
+            r.append(ALPHABET[t % 52])          # CHANGED
 
     return ''.join(r)
 
@@ -144,7 +144,7 @@ def hill_cypher():
                 continue
         else:
             text = input(f"Enter a key of exactly {n * n} letters: ")
-            nums = [ord(c.upper()) - 65 for c in text if 'a' <= c.lower() <= 'z']
+            nums = [ALPHABET.index(c) for c in text if c in ALPHABET]   # CHANGED: case-sensitive key
 
             if len(nums) != n * n:
                 print(f"The key must contain exactly {n * n} letters, try again.")
@@ -155,7 +155,7 @@ def hill_cypher():
 
         inverse = key_inverse_two(m) if n == 2 else key_inverse_three(m)
         if inverse is None:
-            print("This matrix is not invertible mod 26, try again.")
+            print("This matrix is not invertible mod 52, try again.")
         else:
             key = m
 
@@ -174,7 +174,7 @@ def hill_cypher():
         print("Decrypted:", decryption(mssg, key, n))
 
 
-# hill_cypher()
+hill_cypher()
 
 # valide example
 """
@@ -183,5 +183,5 @@ key = [2 8 15
        8 13 6]
 
 mssg = safe messages 
-encrypted = HDSIOEYQOCAA
+encrypted = (run again: results changed with mod 52)
 """
