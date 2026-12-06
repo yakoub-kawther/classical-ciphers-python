@@ -1,6 +1,8 @@
 from help_functions import decimal_to_hex
-from tables import SBOX , RCON , INV_SBOX
- 
+from tables import SBOX , INV_SBOX      
+from kay_expansion import key_expansion  
+from help_functions import decimal_to_hex 
+
 
 def hex_xor(a, b):
     result = int(a, 16) ^ int(b, 16)
@@ -36,67 +38,6 @@ def numbers_to_letters(matrix):
         for i in range(4):
             text += chr(int(matrix[i][j], 16))
     return text
-
-
-# key expansion 
-
-def rot_word(word):
-    return word[1:] + word[:1]
-
-
-def sub_word(word):
-    return [SBOX[b >> 4][b & 15] for b in word]
-
-
-def xor_words(a, b):
-    result = []
-
-    for i in range(4):
-        result.append(a[i] ^ b[i])
-
-    return result
-
-
-
-def key_expansion(key):
-
-    # Convert key into bytes
-    key = [int(key[i:i+2], 16) for i in range(0, 32, 2)]
-
-    # Divide key into 4 words
-    words = []
-    for i in range(0, 16, 4):
-        words.append(key[i:i+4])
-
-    # Generate 40 remaining words
-    for i in range(4, 44):
-
-        temp = words[i-1]
-
-        if i % 4 == 0:
-            temp = rot_word(temp)
-            temp = sub_word(temp)
-            temp = xor_words(temp, RCON[i//4 - 1])
-
-        new_word = xor_words(words[i-4], temp)
-        words.append(new_word)
-
-    # Generate 11 round keys
-    round_keys = []
-
-    for i in range(0, 44, 4):
-        matrix = [[0]*4 for _ in range(4)]
-
-        for j in range(4):
-            for k in range(4):
-                matrix[k][j] = words[i+j][k]
-
-        round_keys.append(matrix)
-
-    return words, round_keys
-
-
-
 
 
 def build_matrix(numbers):   # numbers must be a list and its for key and mssg 
@@ -313,6 +254,19 @@ def decrypt_aes(cipher, key):
     return result
 
 
+
+
+
+
+
+
+# ADDED: cuts the message into blocks of 16 characters, the last one is filled with x
+def split_blocks(mssg):
+    while len(mssg) % 16 != 0:
+        mssg += "x"
+    return [mssg[i:i + 16] for i in range(0, len(mssg), 16)]
+
+
 def aes_cypher():
 
     choice = input("You wanna encrypt (1) or decrypt (2): ")
@@ -328,28 +282,35 @@ def aes_cypher():
         mssg = "".join(ch for ch in mssg if ch.isalnum())
         key = "".join(ch for ch in key if ch.isalnum())
 
-        # Check message length
-        if len(mssg) < 16:
+        # CHANGED: no more "too short" / "too long": every 16 letters is a block,
+        # and the rest of the last block is filled with x
+        # OLD: # Check message length
+        # OLD: if len(mssg) < 16:
 
-            c = input(
-                "Message is less than 128 bits.\n"
-                "Enter a new message (1) or fill the rest with x (2): "
-            )
+        # OLD: c = input(
+        # OLD: "Message is less than 128 bits.\n"
+        # OLD: "Enter a new message (1) or fill the rest with x (2): "
+        # OLD: )
 
-            while c == "1" and len(mssg) != 16:
-                mssg = "".join(ch for ch in input("Enter a new message: ") if ch.isalnum())
+        # OLD: while c == "1" and len(mssg) != 16:
+        # OLD: mssg = "".join(ch for ch in input("Enter a new message: ") if ch.isalnum())
 
-                if len(mssg) < 16:
-                    c = input("Still too short! Enter a new message (1) or fill with x (2): ")
+        # OLD: if len(mssg) < 16:
+        # OLD: c = input("Still too short! Enter a new message (1) or fill with x (2): ")
 
-            if c == "2":
-                mssg = mssg + "x" * (16 - len(mssg))
+        # OLD: if c == "2":
+        # OLD: mssg = mssg + "x" * (16 - len(mssg))
 
-        elif len(mssg) > 16:
-            print(" this mssg is too long , we gonna ingnore the rest ")
+        # OLD: elif len(mssg) > 16:
+        # OLD: print(" this mssg is too long , we gonna ingnore the rest ")
 
-            mssg = mssg[:16]
+        # OLD: mssg = mssg[:16]
 
+        if len(mssg) == 0:                                 # ADDED
+            print("Empty message. Aborting.")
+            return
+        mssg = "".join(split_blocks(mssg))                 # ADDED: fills the last block with x
+        print("Blocks:", len(mssg) // 16)                  # ADDED
         print("Message:", mssg)
 
         if len(key) < 16:
@@ -375,16 +336,20 @@ def aes_cypher():
 
         print("key:", key)
 
-        cipher = encrypt_aes(mssg, key)
-        print("encrypted mssg is : ", cipher)
-
-        # flatten the matrix into plain hex text (same column order build_matrix
-        # fills it in), so it's just normal text you can copy and paste back in
-        # when decrypting - no brackets, quotes or commas to retype
+        # CHANGED: one encryption per block of 16, results are joined in one hex text
+        # OLD: cipher = encrypt_aes(mssg, key)
+        # OLD: print("encrypted mssg is : ", cipher)
         cipher_hex = ""
-        for j in range(4):
-            for i in range(4):
-                cipher_hex += cipher[i][j]
+        for block in split_blocks(mssg):
+            cipher = encrypt_aes(block, key)
+            print("encrypted block is : ", cipher)
+
+            # flatten the matrix into plain hex text (same column order build_matrix
+            # fills it in), so it's just normal text you can copy and paste back in
+            # when decrypting - no brackets, quotes or commas to retype
+            for j in range(4):
+                for i in range(4):
+                    cipher_hex += cipher[i][j]
 
         print("same thing as plain hex text (save this, you'll need it to decrypt):", cipher_hex)
 
@@ -395,17 +360,19 @@ def aes_cypher():
         # key_expansion needs (not raw letters) - so we rebuild both here
         # using functions already defined above.
 
-        cipher_hex = input("Enter the ciphertext as plain hex text (32 characters): ").strip()
+        cipher_hex = input("Enter the ciphertext as plain hex text (32 characters per block): ").strip()   # CHANGED
 
-        if len(cipher_hex) != 32:
-            print("Ciphertext must be exactly 32 hex characters (16 bytes). Aborting.")
+        # OLD: if len(cipher_hex) != 32:
+        if len(cipher_hex) == 0 or len(cipher_hex) % 32 != 0 or any(c not in "0123456789abcdefABCDEF" for c in cipher_hex):   # CHANGED
+            print("Ciphertext must be hex text, 32 characters per block. Aborting.")
             return
 
         # turn the hex text into the same kind of number list build_matrix
         # expects (it normally comes from letter_to_numbers), then reuse
         # build_matrix itself to lay it out as a matrix
-        cipher_numbers = [int(cipher_hex[i:i+2], 16) for i in range(0, 32, 2)]
-        cipher = build_matrix(cipher_numbers)
+        # OLD: cipher_numbers = [int(cipher_hex[i:i+2], 16) for i in range(0, 32, 2)]
+        # OLD: cipher = build_matrix(cipher_numbers)
+        # CHANGED: the blocks are rebuilt one by one, further down
 
         key = input("Enter your key (must be 16 letters / 128 bits): ")
         key = "".join(ch for ch in key if ch.isalnum())
@@ -438,10 +405,16 @@ def aes_cypher():
         for n in key_numbers:
             key_hex += decimal_to_hex(n).zfill(2)
 
-        decrypted = decrypt_aes(cipher, key_hex)
-        print("decrypted mssg is : ", numbers_to_letters(decrypted))
+        # OLD: decrypted = decrypt_aes(cipher, key_hex)
+        # OLD: print("decrypted mssg is : ", numbers_to_letters(decrypted))
+        decrypted_text = ""                                # ADDED: decrypt block by block
+        for b in range(0, len(cipher_hex), 32):
+            cipher_numbers = [int(cipher_hex[b + i:b + i + 2], 16) for i in range(0, 32, 2)]
+            decrypted = decrypt_aes(build_matrix(cipher_numbers), key_hex)
+            decrypted_text += numbers_to_letters(decrypted)
+        print("decrypted mssg is : ", decrypted_text)
 
     else:
         print("Invalid choice.")
 
-
+aes_cypher()
